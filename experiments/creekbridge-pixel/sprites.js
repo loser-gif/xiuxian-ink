@@ -6,6 +6,7 @@ const directions = ['down', 'left', 'right', 'up'];
 const aliases = { houseA: 'house', houseB: 'cottage', stall: 'shop', flowerTree: 'blossom' };
 const cache = new Map();
 let loading;
+export const spriteImage = key => cache.get(key);
 
 export function loadArt() {
   if (loading) return loading;
@@ -44,13 +45,15 @@ export function drawActor(ctx, actor, t = 0) {
   const kind = people.includes(actor.kind) ? actor.kind : 'hero';
   const img = cache.get('actor-' + kind);
   if (!img) return;
-  const cw = 32, ch = 40;
+  const cw = img.width/6, ch = img.height/4;
   const row = Math.max(0, directions.indexOf(actor.dir));
   const col = actor.meditating ? 5 : actor.walking ? [1, 2, 3, 4][Math.floor(t * 8.5) % 4] : 0;
   const breathe = !actor.walking && !actor.meditating && Math.sin(t * 2.3 + actor.x) > 0.48;
   const x = Math.round(actor.x) - 16, y = Math.round(actor.y) - 38;
   ctx.imageSmoothingEnabled = false;
-  if (breathe) {
+  if (cw !== 32) {
+    ctx.drawImage(img,col*cw,row*ch,cw,ch,x,y-(breathe?1:0),32,40);
+  } else if (breathe) {
     // Lift shoulders and sleeves while keeping the soles in contact with the ground.
     ctx.drawImage(img, col * cw, row * ch, cw, 26, x, y - 1, cw, 27);
     ctx.drawImage(img, col * cw, row * ch + 26, cw, ch - 26, x, y + 26, cw, ch - 26);

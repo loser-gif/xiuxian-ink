@@ -29,3 +29,44 @@ footer{border-top:1px solid #a49367;box-shadow:0 -2px 8px #14271e55;justify-cont
 @media(max-width:600px){#app{grid-template-rows:56px minmax(0,1fr) calc(55px + env(safe-area-inset-bottom))}.mast{padding:0 10px;gap:0}.brand{gap:5px}.brand img{width:20px;height:25px}.brand h1{font-size:clamp(21px,5.5vw,29px);letter-spacing:.02em}.where{margin-left:8px;padding-left:8px;gap:0;font-size:13px;letter-spacing:.01em}.where i{display:none}.clock{gap:3px;font-size:13px}.clock i[data-icon]{width:14px;height:14px}#weather{display:none}.vitals{min-width:0;margin-left:8px;padding-left:8px;gap:0}.vitals-data{width:74px;gap:4px}.vitals b{font-size:12px;letter-spacing:0}.vitals small{font-size:10px}.vitals-data>span:first-child{gap:2px}.realm-icon{display:none}.quest{top:15px;left:14px;gap:7px;padding:7px 11px 8px 8px;max-width:76vw}.quest p{font-size:14px;margin-top:4px}.quest small{font-size:11px}.quest-icon{width:14px}.compass{top:11px;right:14px}.compass i[data-icon]{width:27px;height:27px}.corners{inset:5px}.corners i{width:15px;height:15px}footer{padding:0 7px env(safe-area-inset-bottom);gap:0}.controls-hint{display:none}nav{position:static;transform:none;flex:1}nav button{padding:0;flex:1;flex-direction:column;gap:2px;font-size:12px}nav i[data-icon]{width:18px;height:18px}nav button+button:before{display:none}.utilities{gap:0;border-left:1px solid var(--line);margin-left:5px;padding-left:3px}.utilities button{width:29px}.utilities i[data-icon]{width:17px;height:17px}.world-tools{bottom:17px}.paper{padding:23px 20px 22px 30px}.dialogue{gap:10px;padding:13px 22px 11px 11px}.cameo{width:52px}.speaker h2{font-size:22px}.dialogue p{font-size:16px}#conversation{padding:0 10px calc(66px + env(safe-area-inset-bottom))}}
 @media(max-height:480px) and (orientation:landscape){#app{grid-template-rows:43px minmax(0,1fr) 41px}.brand h1{font-size:26px}.brand img{width:22px;height:27px}.quest{padding:5px 10px;top:10px}.quest div{display:flex;gap:8px;align-items:center}.quest p{margin:0;font-size:14px}.compass{top:7px}.compass i[data-icon]{width:23px;height:23px}.world-tools{bottom:8px}#conversation{padding-bottom:48px}.dialogue{padding-top:9px;padding-bottom:9px}.paper{padding-top:19px;padding-bottom:17px}}
 @media(max-width:600px){.mast .vitals-data{width:78px;gap:2px}.mast .vitals-data>span:first-child{display:grid;gap:1px;text-align:left}.mast .vitals-data b{line-height:14px}.mast .vitals-data small{line-height:11px}.mast .vitals-data .bar{height:2px}}
+
+/* Floating game HUD: the valley occupies the entire viewport. */
+#app{display:block;position:relative;background:#203438}
+#stage{position:absolute;inset:0}
+.mast,footer{position:absolute;left:0;right:0;border:0;box-shadow:none;pointer-events:none}
+.mast button,footer button{pointer-events:auto}
+.mast{top:0;height:78px;padding:0 clamp(17px,3vw,50px) 12px;background:linear-gradient(#172a2be8,#20343278 63%,transparent)}
+.brand{filter:drop-shadow(0 1px 2px #162822)}.brand img{width:25px;height:29px}.brand h1{font-size:34px;letter-spacing:.11em}
+.where{font-size:15px;color:#f1e7cf;border-color:#c4c5aaa6;padding-left:20px;margin-left:18px;text-shadow:0 1px 3px #1d342b}
+.clock,.vitals-data{text-shadow:0 1px 3px #192b26}.clock{color:#f0e8cd}.vitals{border-color:#c4c5aa77}.vitals small,#weather{color:#dfddc6}
+.corners{display:none}.compass{top:84px;right:3vw;color:#f6eac1}.compass i[data-icon]{width:27px;height:27px}
+.quest{top:84px;left:3vw;padding:7px 21px 8px 10px;background:linear-gradient(90deg,#172f2aee,#243c34c9 78%,transparent);box-shadow:none;border-left:1px solid #c2ac73;gap:8px}
+.quest small{letter-spacing:.21em;font-size:11px;color:#d6c49b}.quest p{font-size:15px;margin-top:4px}.quest-icon{width:13px}
+footer{bottom:0;height:76px;padding:12px 3vw 0;background:linear-gradient(transparent,#1c302a85 46%,#13251fdf)}
+footer nav{height:44px;align-items:center;top:22px;background:#152923c9;border-block:1px solid #b8a47678}
+footer nav button{height:100%;font-size:16px;gap:8px;padding:0 24px}
+footer .controls-hint,footer .utilities{color:#f0e4c4;text-shadow:0 1px 2px #12271c}
+.world-tools{bottom:80px}.world-tools button{padding:6px 13px;background:#1c352de3}
+.npc-tag{z-index:1;position:absolute;pointer-events:none;transform:translate(-50%,-100%);font:11px Wen,serif;color:#ffdf94;text-shadow:0 1px 3px #1c211b,1px 0 1px #1c211b}
+.npc-tag.named{font-size:14px;color:#f4e8bb;padding:2px 8px;background:#20362be6;border-bottom:1px solid #b5a375;white-space:nowrap}
+#conversation{padding-bottom:88px}
+@media(max-width:880px){.mast{height:64px}.quest,.compass{top:66px}footer nav button{padding:0 16px}}
+@media(max-width:600px){
+  .mast{height:62px;padding:0 12px 9px}.brand img{width:17px;height:21px}.brand h1{font-size:24px;letter-spacing:.03em}
+  .where{padding-left:8px;margin-left:9px;font-size:12px}.clock{font-size:13px}.quest{top:61px;left:12px;padding:5px 14px 7px 7px;max-width:77vw}.quest p{font-size:13px}.quest small{font-size:10px}.compass{top:61px;right:13px}
+  footer{height:calc(66px + env(safe-area-inset-bottom));padding:6px 8px env(safe-area-inset-bottom);align-items:center}
+  footer nav{position:static;top:auto;transform:none;height:45px;background:#162922b3;border-bottom:0}footer nav button{padding:1px 0;gap:2px;font-size:12px}.world-tools{bottom:calc(66px + env(safe-area-inset-bottom))}
+  #conversation{padding-bottom:72px}
+}
+@media(max-height:480px) and (orientation:landscape){
+  .mast{height:43px;padding-bottom:4px}.brand h1{font-size:24px}.brand img{width:18px;height:22px}
+  .quest,.compass{top:42px}.quest{padding:4px 14px 5px 7px}.quest p{font-size:13px}
+  footer{height:45px;padding-top:2px}footer nav{height:32px;top:8px}footer nav button{font-size:14px;padding:0 14px}.world-tools{bottom:46px}#conversation{padding-bottom:49px}
+  #sheet:has(.map-page){display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);column-gap:15px;align-items:start}
+  #sheet:has(.map-page) .folio-head,#sheet:has(.map-page) .folio-rule{grid-column:1/-1}
+  #sheet:has(.map-page) .folio-rule{width:100%;margin:5px 0 10px}
+  .map-page{grid-column:1;grid-row:3/5;align-self:center}
+  #sheet:has(.map-page) .subtle{grid-column:2;font-size:13px;margin:0}
+  .map-list{grid-column:2;margin-top:5px;gap:4px}.map-list button{padding:4px 6px}
+  footer nav button{padding-inline:clamp(7px,1.5vw,14px);white-space:nowrap}
+}
