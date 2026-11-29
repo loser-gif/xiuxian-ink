@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#172821">
+  <title>纸上仙途 · 溪桥村口</title>
+  <link rel="icon" href="assets/seal.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="mast">
+    <div class="brand"><img src="assets/seal.svg" alt=""><h1>纸上仙途</h1></div>
+    <div class="where"><i data-icon="pin"></i><span>溪桥村口</span></div>
+    <div class="clock"><i data-icon="sun"></i><span id="clock">辰时</span><span id="weather">晴</span></div>
+    <button id="vitals" class="vitals" data-panel="人物" aria-label="查看人物与修为">
+      <span class="realm-icon" data-icon="lotus"></span><span class="vitals-data"><span><b id="realm">凡躯</b><small id="qi">修为 0 / 100</small></span><span class="bar"><em id="qi-bar"></em></span></span>
+    </button>
+  </header>
+  <main id="stage" aria-label="溪桥村口探索场景">
+    <canvas id="world" tabindex="0" aria-label="游戏地图，使用方向键移动，E 键互动，也可点击地面或人物"></canvas>
+    <div class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <aside class="quest" id="quest"><span class="quest-icon" data-icon="knot"></span><div><small>游历手记</small><p id="objective"></p></div></aside>
+    <button class="compass" data-panel="地图" aria-label="展开舆图"><span>北</span><i data-icon="compass"></i></button>
+    <div class="world-tools"><div id="toast" role="status"></div><button id="action" hidden></button></div>
+    <div id="breakthrough" hidden aria-live="polite"><small>引气入体</small><strong>炼气一层</strong></div>
+    <div id="stick" aria-hidden="true"><span></span></div>
+    <div id="loading" role="status"><b>纸上仙途</b><span>正在铺开溪桥山色…</span></div>
+  </main>
+  <footer>
+    <div class="controls-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>行走</span><kbd>E</kbd><span>互动</span></div>
+    <nav aria-label="行旅菜单">
+      <button data-panel="人物"><i data-icon="person"></i><span>人物</span></button>
+      <button data-panel="功法"><i data-icon="book"></i><span>功法</span></button>
+      <button data-panel="行囊"><i data-icon="bag"></i><span>行囊</span></button>
+      <button data-panel="地图"><i data-icon="map"></i><span>地图</span></button>
+    </nav>
+    <div class="utilities"><button id="sound" aria-label="开启环境声" title="开启环境声" aria-pressed="false"><i data-icon="mute"></i></button><button id="settings" data-panel="设置" title="操作与设置" aria-label="操作与设置"><i data-icon="adjust"></i></button></div>
+  </footer>
+  <div class="overlay" id="overlay" hidden><section class="paper" role="dialog" aria-modal="true" aria-labelledby="panel-title"><div class="binding"></div><div id="sheet"></div><button id="close" aria-label="合卷" title="合卷"><i data-icon="close"></i></button></section></div>
+  <div id="conversation" hidden><section class="dialogue" role="dialog" aria-label="人物对话"><div class="cameo"><canvas id="dialog-portrait" width="80" height="80"></canvas></div><div class="speech"><div class="speaker"><h2 id="speaker"></h2><small id="role"></small></div><p id="line"></p><button id="next"></button></div><button id="leave" aria-label="结束交谈"><i data-icon="close"></i></button></section></div>
+</div>
+<script type="module" src="main.js"></script>
+</body></html>
