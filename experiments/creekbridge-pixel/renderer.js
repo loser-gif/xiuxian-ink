@@ -1,136 +1,92 @@
-import {WORLD,createGround,riverBanks,bridgeScreenY,bridgeGroundPoint} from './world.js';
-import {drawEnvironment} from './environment.js';
-import {drawActor,drawObject} from './sprites.js';
-import {bakeLight,drawLight} from './light.js';
+import * as T from './vendor/three.module.js';
+import {WORLD} from './world.js';
+import {VillageView as PaperView} from './flat-renderer.js';
+import {createTerrain,landHeight} from './hd-ground.js';
+import {createArchitecture} from './hd-architecture.js';
+import {createVista} from './hd-vista.js';
+import {createGrove} from './hd-grove.js';
+import {createPeople,createSmallProps,deckHeight} from './hd-actors.js';
+import {sunlight,createIllumination,createAtmosphere,createLens} from './hd-optics.js';
+export {renderMap} from './flat-renderer.js';
 
-const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
-const bounds=(o,c)=>o.x+o.w/2>c.x-2 && o.x-o.w/2<c.x+c.w+2 && o.y>c.y && o.y-o.h<c.y+c.h;
-
+const clamp=T.MathUtils.clamp;
 export class VillageView {
-  constructor(canvas,game) {
-    this.canvas=canvas;
-    this.ctx=canvas.getContext('2d',{alpha:false});
-    this.game=game;
-    this.ground=createGround();
-    this.light=bakeLight(this.ground);
-    this.camera={x:0,y:0,w:0,h:0};
-    this.focused=null;
+  constructor(canvas,game){
+    let gpu;
+    try{gpu=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance'});}
+    catch(error){
+      canvas.dataset.renderer='canvas2d';const fallback=new PaperView(canvas,game);
+      game.announce('此设备使用二维兼容画面。',6);return fallback;
+    }
+    this.gpu=gpu;this.canvas=canvas;this.game=game;canvas.dataset.renderer='webgl';
+    gpu.outputColorSpace=T.SRGBColorSpace;gpu.shadowMap.enabled=true;gpu.shadowMap.type=T.PCFSoftShadowMap;gpu.shadowMap.autoUpdate=false;
+    this.scene=new T.Scene();this.scene.background=new T.Color('#a4c6c3');
+    this.camera=new T.PerspectiveCamera(47,1,2,5200);this.focus=new T.Vector3(game.player.x,0,game.player.y);
+    this.raycaster=new T.Raycaster();this.ndc=new T.Vector2();this.focused=null;this.shadowAt=-10;
+    this.vista=createVista(this.scene);
+    this.terrain=createTerrain(this.scene,WORLD,gpu);
+    this.arch=createArchitecture(this.scene,WORLD);
+    this.grove=createGrove(this.scene,WORLD,landHeight);
+    createSmallProps(this.scene,WORLD,landHeight);
+    this.people=createPeople(this.scene,WORLD,game,landHeight);
+    this.lighting=createIllumination(this.scene,this.arch.lamps);
+    this.effects=createAtmosphere(this.scene);this.lens=gpu.capabilities.isWebGL2?createLens(gpu):null;
+    this.lastQuality='high';this.ready=Promise.all([this.terrain.ready,this.vista.ready]);
     this.resize();
   }
-  resize() {
-    const {width:w,height:h}=this.canvas.getBoundingClientRect();
-    if(!w||!h)return;
-    const zoom=w<h ? Math.max(w/342,h/593) : w<900 ? Math.max(w/900,h/355,1.16) : Math.max(w/983,h/565,1.20);
-    this.canvas.width=Math.min(WORLD.width,Math.round(w/zoom));
-    this.canvas.height=Math.min(WORLD.height,Math.round(h/zoom));
-    this.camera.w=this.canvas.width;
-    this.camera.h=this.canvas.height;
-    this.ctx.imageSmoothingEnabled=false;
+  resize(){
+    const b=this.canvas.getBoundingClientRect();if(!b.width||!b.height)return;
+    const aspect=b.width/b.height;
+    this.camera.aspect=aspect;this.camera.fov=aspect<.8?54:46;
+    this.camera.updateProjectionMatrix();
+    const cap=this.lastQuality==='low'?730:1440;
+    const ratio=Math.min(1,cap/Math.max(b.width,b.height));
+    this.gpu.setSize(Math.round(b.width*ratio),Math.round(b.height*ratio),false);
+    if(this.lens)this.lens.resize(this.canvas.width,this.canvas.height);
     this.track(1,true);
   }
-  track(dt,snap=false) {
-    const c=this.camera,p=this.game.player;
-    const x=clamp(p.x-c.w*.495,0,WORLD.width-c.w);
-    const verticalAnchor=c.w>c.h?(c.h>430?.715:.62):.585;
-    const y=clamp(p.y-c.h*verticalAnchor,0,WORLD.height-c.h);
-    const lerp=snap?1:1-Math.exp(-dt*6);
-    c.x+=(x-c.x)*lerp;c.y+=(y-c.y)*lerp;
+  track(dt,snap=false){
+    const p=this.game.player,aspect=this.camera.aspect;
+    const k=snap?1:1-Math.exp(-dt*4.8);
+    this.focus.x+=(p.x-this.focus.x)*k;this.focus.z+=(p.y-this.focus.z)*k;
+    const f=this.focus,portrait=aspect<.8;
+    const distance=portrait?350:346;
+    const eyeHeight=portrait?145:144;
+    this.camera.position.set(f.x-46,eyeHeight+landHeight(f.x,f.z),f.z+distance);
+    this.camera.lookAt(f.x+(portrait?6:25),eyeHeight-distance*.276,f.z-14);
+    this.camera.updateMatrixWorld(true);
   }
-  point(e) {
-    const b=this.canvas.getBoundingClientRect(),c=this.camera;
-    return bridgeGroundPoint((e.clientX-b.left)*c.w/b.width+Math.round(c.x),
-      (e.clientY-b.top)*c.h/b.height+Math.round(c.y));
-  }
-  hit(pt) {
-    for(const n of this.game.npcs){if(Math.abs(n.x-pt.x)<14&&pt.y<n.y+5&&pt.y>n.y-41)return n.id;}
-    for(const id of ['stele','platform']) {
-      const o=WORLD.objects.find(item=>item.kind===id);
-      if(o && Math.abs(pt.x-o.x)<o.w*.51 && pt.y>o.y-o.h && pt.y<o.y+3)return id;
+  point(e){
+    const b=this.canvas.getBoundingClientRect();
+    this.ndc.set((e.clientX-b.left)*2/b.width-1,1-(e.clientY-b.top)*2/b.height);
+    this.raycaster.setFromCamera(this.ndc,this.camera);
+    const ray=this.raycaster.ray;
+    if(ray.direction.y>-.02)return {x:NaN,y:NaN};
+    const inv=-1/ray.direction.y;
+    let t=ray.origin.y*inv,p=new T.Vector3(),id=null;
+    for(let i=0;i<4;i++){ray.at(t,p);t=(ray.origin.y-deckHeight(p.x,p.z,WORLD,landHeight))*inv;}
+    ray.at(t,p);
+    const nearest=this.raycaster.intersectObjects([...this.people.body.values()].filter(m=>m.userData.id!=='hero'),false)[0];
+    if(nearest&&nearest.distance<t+4)id=nearest.object.userData.id;
+    const projected=new T.Vector3();
+    for(const [kind,x,y,z,w,h] of [['stele',525,17,362,16,29],['platform',827,2,320,66,17]]){
+      projected.set(x,y,z).project(this.camera);
+      const dx=(projected.x-this.ndc.x)*b.width*.5,dy=(projected.y-this.ndc.y)*b.height*.5;
+      const distance=this.camera.position.distanceTo(new T.Vector3(x,y,z));
+      const scale=b.height/(2*Math.tan(this.camera.fov*Math.PI/360)*distance);
+      if(!id&&Math.abs(dx)<w*.5*scale&&Math.abs(dy)<h*.5*scale)id=kind;
     }
-    return null;
+    return {x:p.x,y:p.z,id};
   }
-  render(time,phase,weather,quality) {
-    const g=this.ctx,c=this.camera,game=this.game;
-    const x=Math.round(c.x),y=Math.round(c.y);
-    g.setTransform(1,0,0,1,-x,-y);
-    g.drawImage(this.ground,x,y,c.w,c.h,x,y,c.w,c.h);
-    drawLight(g,this.light,c,phase);
-    const env={time,phase,weather,quality,camera:c,layer:'ground'};
-    drawEnvironment(g,env);
-    if(game.destination) this.marker(game.destination,time);
-    const actors=[...game.npcs,game.player];
-    this.shadowActors(actors,phase);
-    const scenery=WORLD.objects.filter(o=>bounds(o,c));
-    const sorted=scenery.concat(actors).sort((a,b)=>(a.sortY??a.y)-(b.sortY??b.y));
-    for (const o of sorted) {
-      if(o.dir) {
-        if(o.meditating)this.aura(o,time,false,quality);
-        const footY=bridgeScreenY(o.x,o.y);
-        drawActor(g,footY===o.y?o:{...o,y:footY},time);
-        if(o.meditating)this.aura(o,time,true,quality);
-      } else drawObject(g,o,time);
-    }
-    drawEnvironment(g,{...env,layer:'air'});
-    for(const n of game.npcs) {
-      const active=this.focused===n.id || (game.nearby?.id===n.id && !game.dialogue);
-      if(active) this.nameTag(n.x,n.y-45,n.name);
-      else if(!game.progress.visits.includes(n.id))this.token(n.x,n.y-41,time,n.id===game.nextObjectiveTarget);
-    }
-    g.setTransform(1,0,0,1,0,0);
+  hit(point){return point.id||null;}
+  render(t,phase,weather,quality){
+    if(quality!==this.lastQuality){this.lastQuality=quality;this.resize();}
+    const light=sunlight(phase),camera=this.camera;
+    this.lighting.update(light,t,this.focus);this.arch.update(light,t);this.vista.update(light,t,camera);
+    this.grove.update(t,this.game.player);this.people.update(t,light,camera,this,quality);
+    this.terrain.update(light,t,camera,quality);this.effects.update(t,light,weather,this.focus,quality);
+    if(t-this.shadowAt>(quality==='low'?.60:.105)||t<this.shadowAt){this.gpu.shadowMap.needsUpdate=true;this.shadowAt=t;}
+    if(this.lens && quality!=='low')this.lens.draw(this.scene,camera,camera.position.distanceTo(this.focus));
+    else this.gpu.render(this.scene,camera);
   }
-  shadowActors(actors,phase) {
-    const g=this.ctx;
-    g.save();g.fillStyle=phase>.65?'#172e3866':'#24352952';
-    for(const a of actors){const x=Math.round(a.x),y=Math.round(bridgeScreenY(a.x,a.y));g.fillRect(x-5,y-1,13,3);g.fillRect(x-3,y+2,12,1);}
-    g.restore();
-  }
-  marker(p,t) {
-    const g=this.ctx,x=Math.round(p.x),y=Math.round(bridgeScreenY(p.x,p.y)),s=6+Math.round(Math.sin(t*4));
-    g.fillStyle='#fff1be';g.fillRect(x-s,y,3,1);g.fillRect(x+s-2,y,3,1);g.fillRect(x-1,y-3,3,1);g.fillRect(x-1,y+3,3,1);
-  }
-  aura(p,t,front,quality) {
-    const g=this.ctx,n=quality==='low'?11:22;
-    if(!front){
-      g.save();
-      const glow=g.createRadialGradient(p.x,p.y-7,1,p.x,p.y-7,28);
-      glow.addColorStop(0,'#d0ecc960');glow.addColorStop(.52,'#a0e0be38');glow.addColorStop(1,'#a0dcb900');
-      g.fillStyle=glow;g.fillRect(p.x-28,p.y-35,56,56);
-      for(let i=0;i<42;i++){const a=i*Math.PI/21+t*.35;if((i%8)>5)continue;
-        g.fillStyle=i%9===0?'#f6e5ae':'#c0e7c6';g.fillRect(Math.round(p.x+Math.cos(a)*19),Math.round(p.y-2+Math.sin(a)*6),2,1);}
-      g.restore();
-    }
-    for(let i=0;i<n;i++){const a=t*(.6+i%4*.07)+i*2.4;if((Math.sin(a)>0)!==front)continue;
-      const v=(i/n+t*.23)%1,r=25*(1-v)+4,x=Math.round(p.x+Math.cos(a)*r),y=Math.round(p.y-2-v*23+Math.sin(a)*r*.28);
-      g.fillStyle=i%4?'#d6f4c7':'#fff0a2';g.fillRect(x,y,1+(i%3===0),1);
-      if(i%5===0 && (i/n+t*.5)%1>.62){g.fillRect(x-1,y,4,1);g.fillRect(x,y-1,1,3);}}
-  }
-  token(x,y,t,objective) {
-    const g=this.ctx; x=Math.round(x); y=Math.round(y+Math.sin(t*2+x)*.7);
-    g.fillStyle='#3c4636';g.fillRect(x-2,y-3,5,7);g.fillStyle='#e6cf8f';g.fillRect(x-1,y-3,3,1);g.fillRect(x-2,y-2,5,3);g.fillRect(x-1,y+1,3,1);g.fillRect(x,y+2,1,1);
-    g.fillStyle='#95663e';g.fillRect(x,y-1,1,2);
-    if(objective){g.fillStyle='#fbe6a6';g.fillRect(x-3,y-2,1,3);g.fillRect(x+2,y-2,1,3);g.fillStyle='#523d2c';g.fillRect(x,y-2,1,2);}
-  }
-  nameTag(x,y,text) {
-    const g=this.ctx;g.font='11px Wen,KaiTi,serif';const w=Math.ceil(g.measureText(text).width)+10;
-    const px=Math.round(x-w/2),py=Math.round(y-9);g.fillStyle='#19372bef';g.fillRect(px,py,w,15);
-    g.fillStyle='#e4d7af';g.textAlign='center';g.fillText(text,Math.round(x),py+11);g.textAlign='start';
-  }
-}
-
-export function renderMap(canvas,game) {
-  const g=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
-  const sx=w/WORLD.width,sy=h/WORLD.height;
-  g.save();g.scale(sx,sy);
-  g.fillStyle='#ded8b7';g.fillRect(0,0,WORLD.width,WORLD.height);
-  for(let y=0;y<WORLD.height;y+=4){const b=riverBanks(y);g.fillStyle='#a5b9aa';g.fillRect(b.left,y,b.right-b.left,4);}
-  g.lineCap='round';
-  const road=points=>{g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();};
-  g.strokeStyle='#b4a27c';g.lineWidth=13;road([[100,448],[320,378],[490,370],[619,365],[718,365],[827,320],[940,305]]);road([[450,270],[480,335],[490,370],[416,444],[337,568]]);
-  for(const o of WORLD.objects){const x=o.x,y=o.y;
-    if(['house','shop','cottage'].includes(o.kind)){g.fillStyle='#8b8571';g.fillRect(x-o.w*.29,y-o.h*.23,o.w*.58,o.h*.24);g.fillStyle='#656f5e';g.fillRect(x-o.w*.36,y-o.h*.38,o.w*.72,o.h*.19);}
-    if(['pine','bamboo','blossom'].includes(o.kind)){g.fillStyle=o.kind==='blossom'?'#b89787':'#93a183';g.beginPath();g.moveTo(x,y-o.h*.42);g.lineTo(x+o.w*.22,y);g.lineTo(x-o.w*.22,y);g.fill();}
-  }
-  g.fillStyle='#9d6148';g.fillRect(766,307,7,7);g.font='29px Wen,serif';g.fillStyle='#485b4b';g.fillText('听泉台',810,294);g.fillText('溪石桥',558,420);g.fillText('茶肆',252,420);
-  const p=game.player;g.fillStyle='#fff3c9';g.beginPath();g.arc(p.x,p.y,13,0,Math.PI*2);g.fill();g.fillStyle='#a04230';g.beginPath();g.arc(p.x,p.y,8,0,Math.PI*2);g.fill();
-  g.restore();
 }

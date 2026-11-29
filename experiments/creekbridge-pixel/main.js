@@ -10,6 +10,7 @@ const directions={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1
 async function start(){
   await loadArt();
   const game=new Game(),view=new VillageView(canvas,game),sound=new StreamSound(),ui=new Journal(game,sound,settings);
+  await view.ready;
   const held=new Set(),stick=document.getElementById('stick');
   let pointer=null,axis={x:0,y:0};
   function release(){pointer=null;axis={x:0,y:0};stick.style.display='none';}
